@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KanbanFlow - Modern Kanban Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #818cf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg-dark: #1a1d29;
+      --bg-card: #242836;
+      --bg-hover: #2a2f3f;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg-dark); color: var(--text-primary); min-height: 100vh; overflow-x: hidden; }
+    
+    /* Header */
+    header { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 12px 24px; position: sticky; top: 0; z-index: 100; }
+    .header-content { max-width: 1800px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, var(--primary) 0%, #a855f7 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .nav-links { display: flex; gap: 8px; align-items: center; }
+    .nav-link { padding: 10px 20px; border-radius: 8px; color: var(--text-secondary); text-decoration: none; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+    .nav-link:hover, .nav-link.active { background: var(--bg-hover); color: var(--text-primary); }
+    .search-box { display: flex; align-items: center; background: var(--bg-hover); border-radius: 8px; padding: 8px 16px; gap: 8px; }
+    .search-box input { background: transparent; border: none; color: var(--text-primary); outline: none; width: 200px; font-family: inherit; }
+    .search-box input::placeholder { color: var(--text-secondary); }
+    
+    /* Main Layout */
+    .main-content { max-width: 1800px; margin: 0 auto; padding: 24px; }
+    
+    /* Boards Grid */
+    .boards-section { margin-bottom: 32px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .section-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .boards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .board-card { background: var(--bg-card); border-radius: 14px; padding: 20px; cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden; }
+    .board-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 100px; background: var(--board-bg); }
+    .board-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .board-card-content { position: relative; z-index: 1; }
+    .board-name { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .board-meta { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); }
+    .star-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border: none; background: rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer; color: var(--text-secondary); transition: all 0.2s; }
+    .star-btn:hover, .star-btn.starred { color: var(--warning); background: rgba(245, 158, 11, 0.2); }
+    
+    /* Board View */
+    .board-view { display: none; }
+    .board-view.active { display: block; }
+    .board-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .board-title-section { display: flex; align-items: center; gap: 16px; }
+    .back-btn { width: 40px; height: 40px; border: none; background: var(--bg-card); border-radius: 8px; cursor: pointer; color: var(--text-primary); font-size: 18px; transition: all 0.2s; }
+    .back-btn:hover { background: var(--bg-hover); }
+    .board-title { font-size: 26px; font-weight: 700; }
+    .board-actions { display: flex; gap: 12px; }
+    .action-btn { padding: 10px 20px; border: none; background: var(--bg-card); border-radius: 8px; color: var(--text-primary); cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+    .action-btn:hover { background: var(--bg-hover); }
+    
+    /* Kanban Board */
+    .kanban-board { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 20px; align-items: flex-start; }
+    .kanban-column { min-width: 300px; max-width: 300px; background: var(--bg-card); border-radius: 14px; display: flex; flex-direction: column; max-height: calc(100vh - 200px); }
+    .column-header { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); }
+    .column-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .column-count { background: var(--bg-hover); padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--text-secondary); }
+    .column-cards { flex: 1; overflow-y: auto; padding: 12px; }
+    .card-item { background: var(--bg-hover); border-radius: 10px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+    .card-item:hover { border-color: var(--primary); transform: translateX(4px); }
+    .card-labels { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .card-label { height: 6px; width: 40px; border-radius: 3px; }
+    .card-title { font-size: 14px; font-weight: 500; margin-bottom: 10px; line-height: 1.4; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; }
+    .card-members { display: flex; gap: -8px; }
+    .card-member { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; border: 2px solid var(--bg-hover); margin-left: -8px; }
+    .card-member:first-child { margin-left: 0; }
+    .card-due { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+    .card-due.overdue { color: var(--danger); }
+    .add-card-btn { width: 100%; padding: 12px; border: 2px dashed var(--border); border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; font-weight: 500; transition: all 0.2s; margin-top: 8px; }
+    .add-card-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(99, 102, 241, 0.1); }
+    
+    /* Sidebar */
+    .sidebar { position: fixed; right: 0; top: 0; bottom: 0; width: 320px; background: var(--bg-card); border-left: 1px solid var(--border); transform: translateX(100%); transition: transform 0.3s; z-index: 200; }
+    .sidebar.active { transform: translateX(0); }
+    .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid var(--border); }
+    .sidebar-title { font-size: 18px; font-weight: 600; }
+    .sidebar-close { width: 36px; height: 36px; border: none; background: var(--bg-hover); border-radius: 8px; cursor: pointer; color: var(--text-primary); font-size: 18px; }
+    .sidebar-content { padding: 20px; overflow-y: auto; height: calc(100% - 80px); }
+    .sidebar-section { margin-bottom: 24px; }
+    .sidebar-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 12px; }
+    .label-option { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; }
+    .label-option:hover { background: var(--bg-hover); }
+    .label-color { width: 24px; height: 24px; border-radius: 6px; }
+    .label-name { flex: 1; font-weight: 500; }
+    .member-option { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .member-option:hover { background: var(--bg-hover); }
+    .member-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+    .member-name { font-weight: 500; }
+    .date-picker { width: 100%; padding: 12px; background: var(--bg-hover); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-family: inherit; }
+    .btn-primary { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary) 0%, #a855f7 100%); border: none; border-radius: 10px; color: white; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4); }
+    
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 300; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: var(--bg-card); border-radius: 16px; width: 90%; max-width: 500px; animation: modalSlide 0.2s ease; }
+    @keyframes modalSlide { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close { width: 36px; height: 36px; border: none; background: var(--bg-hover); border-radius: 8px; cursor: pointer; color: var(--text-primary); font-size: 16px; }
+    .modal-body { padding: 24px; }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 14px 16px; background: var(--bg-hover); border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); font-size: 15px; font-family: inherit; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--primary); }
+    .form-textarea { min-height: 120px; resize: vertical; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); }
+    
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--bg-card); border: 1px solid var(--border); padding: 14px 24px; border-radius: 10px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); z-index: 400; transition: transform 0.3s; }
+    .toast.active { transform: translateX(-50%) translateY(0); }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .boards-grid { grid-template-columns: 1fr; }
+      .kanban-column { min-width: 280px; max-width: 280px; }
+      .search-box { display: none; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div class="logo"><div class="logo-icon">📋</div><span>KanbanFlow</span></div>
+      <nav class="nav-links">
+        <a class="nav-link active" onclick="showView('boards')">Boards</a>
+        <a class="nav-link" onclick="showView('activity')">Activity</a>
+        <a class="nav-link" onclick="showView('settings')">Settings</a>
+      </nav>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search cards...">
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Boards Grid View -->
+    <div id="view-boards" class="boards-section">
+      <div class="section-header">
+        <div class="section-title"><span>📋</span> Your Boards</div>
+        <button class="btn-primary" style="width: auto; padding: 12px 24px;" onclick="openBoardModal()">+ New Board</button>
+      </div>
+      <div class="boards-grid" id="boardsGrid"></div>
+    </div>
+
+    <!-- Board View -->
+    <div id="view-board" class="board-view">
+      <div class="board-header">
+        <div class="board-title-section">
+          <button class="back-btn" onclick="showView('boards')">←</button>
+          <h1 class="board-title" id="currentBoardTitle">Board Title</h1>
+        </div>
+        <div class="board-actions">
+          <button class="action-btn" onclick="openCardModal()">+ Add Card</button>
+          <button class="action-btn" onclick="openListModal()">+ Add List</button>
+        </div>
+      </div>
+      <div class="kanban-board" id="kanbanBoard"></div>
+    </div>
+  </main>
+
+  <!-- Board Modal -->
+  <div class="modal-overlay" id="boardModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Create New Board</h3>
+        <button class="modal-close" onclick="closeBoardModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Board Name</label>
+          <input type="text" class="form-input" id="boardName" placeholder="Enter board name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description (optional)</label>
+          <textarea class="form-textarea" id="boardDesc" placeholder="Board description"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn" onclick="closeBoardModal()">Cancel</button>
+        <button class="btn-primary" onclick="createBoard()">Create Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Modal -->
+  <div class="modal-overlay" id="cardModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Card</h3>
+        <button class="modal-close" onclick="closeCardModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Card Title</label>
+          <input type="text" class="form-input" id="cardTitle" placeholder="Enter card title">
+        </div>
+        <div class="form-group">
+          <label class="form-label">List</label>
+          <select class="form-select" id="cardList"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="cardDesc" placeholder="Card description"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input type="date" class="date-picker" id="cardDue">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn" onclick="closeCardModal()">Cancel</button>
+        <button class="btn-primary" onclick="createCard()">Create Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- List Modal -->
+  <div class="modal-overlay" id="listModal">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New List</h3>
+        <button class="modal-close" onclick="closeListModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">List Name</label>
+          <input type="text" class="form-input" id="listName" placeholder="Enter list name">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn" onclick="closeListModal()">Cancel</button>
+        <button class="btn-primary" onclick="createList()">Create List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Detail Sidebar -->
+  <div class="sidebar" id="cardSidebar">
+    <div class="sidebar-header">
+      <h3 class="sidebar-title">Card Details</h3>
+      <button class="sidebar-close" onclick="closeCardSidebar()">✕</button>
+    </div>
+    <div class="sidebar-content">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Title</div>
+        <input type="text" class="form-input" id="editCardTitle" placeholder="Card title">
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Description</div>
+        <textarea class="form-textarea" id="editCardDesc" placeholder="Add description..."></textarea>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Labels</div>
+        <div id="sidebarLabels"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Members</div>
+        <div id="sidebarMembers"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Due Date</div>
+        <input type="date" class="date-picker" id="editCardDue">
+      </div>
+      <button class="btn-primary" onclick="saveCardDetails()">Save Changes</button>
+      <button class="action-btn" style="width: 100%; margin-top: 12px; color: var(--danger);" onclick="deleteCard()">🗑️ Delete Card</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span>✓</span>
+    <span id="toastMessage">Action completed</span>
+  </div>
+
+  <script>
+    let boards = [];
+    let lists = [];
+    let cards = [];
+    let labels = [];
+    let currentBoardId = null;
+    let currentCardId = null;
+
+    async function loadBoards() {
+      const res = await fetch('/api/boards');
+      const data = await res.json();
+      boards = data.data;
+      renderBoards();
+    }
+
+    async function loadBoard(id) {
+      currentBoardId = id;
+      const res = await fetch(`/api/boards/${id}`);
+      const data = await res.json();
+      lists = data.data.lists;
+      labels = data.data.labels;
+      document.getElementById('currentBoardTitle').textContent = data.data.name;
+      renderKanban();
+      showView('board');
+    }
+
+    function renderBoards() {
+      const grid = document.getElementById('boardsGrid');
+      grid.innerHTML = boards.map(board => `
+        <div class="board-card" style="--board-bg: ${board.background}" onclick="loadBoard('${board.id}')">
+          <div class="board-card-content">
+            <div class="board-name">${board.name}</div>
+            <div class="board-meta">
+              <span>📋 ${board.listCount} lists</span>
+              <span>📝 ${board.cardCount} cards</span>
+            </div>
+          </div>
+          <button class="star-btn ${board.starred ? 'starred' : ''}" onclick="event.stopPropagation(); toggleStar('${board.id}')">★</button>
+        </div>
+      `).join('');
+    }
+
+    function renderKanban() {
+      const board = document.getElementById('kanbanBoard');
+      board.innerHTML = lists.map(list => {
+        const listCards = cards.filter(c => c.listId === list.id);
+        return `
+          <div class="kanban-column">
+            <div class="column-header">
+              <div class="column-title">
+                <span>${getListIcon(list.name)}</span>
+                ${list.name}
+                <span class="column-count">${listCards.length}</span>
+              </div>
+            </div>
+            <div class="column-cards">
+              ${listCards.map(card => renderCard(card)).join('')}
+            </div>
+            <button class="add-card-btn" onclick="openCardModal('${list.id}')">+ Add Card</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCard(card) {
+      const labelObjs = (card.labels || []).map(id => labels.find(l => l.id === id)).filter(Boolean);
+      const isOverdue = card.dueDate && new Date(card.dueDate) < new Date() && card.listId !== lists.find(l => l.name === 'Done')?.id;
+      
+      return `
+        <div class="card-item" onclick="openCardDetails('${card.id}')">
+          ${labelObjs.length > 0 ? `<div class="card-labels">${labelObjs.map(l => `<div class="card-label" style="background: ${l.color}"></div>`).join('')}</div>` : ''}
+          <div class="card-title">${card.title}</div>
+          <div class="card-footer">
+            <div class="card-members">
+              ${(card.members || []).map(m => `<div class="card-member" style="background: ${stringToColor(m)}">${m.charAt(0)}</div>`).join('')}
+            </div>
+            ${card.dueDate ? `<div class="card-due ${isOverdue ? 'overdue' : ''}">📅 ${new Date(card.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function getListIcon(name) {
+      const icons = { 'Backlog': '📥', 'In Progress': '🔄', 'Code Review': '👀', 'Done': '✅', 'Todo': '📝', 'Testing': '🧪' };
+      return icons[name] || '📋';
+    }
+
+    function stringToColor(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      const colors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899'];
+      return colors[Math.abs(hash) % colors.length];
+    }
+
+    function showView(view) {
+      document.getElementById('view-boards').style.display = view === 'boards' ? 'block' : 'none';
+      document.getElementById('view-board').classList.toggle('active', view === 'board');
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      event.target?.classList.add('active');
+      if (view === 'boards') loadBoards();
+    }
+
+    // Board operations
+    function openBoardModal() { document.getElementById('boardModal').classList.add('active'); }
+    function closeBoardModal() { document.getElementById('boardModal').classList.remove('active'); }
+    async function createBoard() {
+      const name = document.getElementById('boardName').value;
+      if (!name) return showToast('Please enter board name');
+      await fetch('/api/boards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, description: document.getElementById('boardDesc').value }) });
+      closeBoardModal();
+      loadBoards();
+      showToast('Board created!');
+    }
+    async function toggleStar(id) { await fetch(`/api/boards/${id}/star`, { method: 'PUT' }); loadBoards(); }
+
+    // Card operations
+    async function openCardModal(listId = null) {
+      document.getElementById('cardList').innerHTML = lists.map(l => `<option value="${l.id}" ${listId === l.id ? 'selected' : ''}>${l.name}</option>`).join('');
+      document.getElementById('cardModal').classList.add('active');
+    }
+    function closeCardModal() { document.getElementById('cardModal').classList.remove('active'); }
+    async function createCard() {
+      const title = document.getElementById('cardTitle').value;
+      if (!title) return showToast('Please enter card title');
+      await fetch('/api/cards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listId: document.getElementById('cardList').value, title, description: document.getElementById('cardDesc').value, dueDate: document.getElementById('cardDue').value }) });
+      closeCardModal();
+      loadBoard(currentBoardId);
+      showToast('Card created!');
+    }
+
+    // List operations
+    function openListModal() { document.getElementById('listModal').classList.add('active'); }
+    function closeListModal() { document.getElementById('listModal').classList.remove('active'); }
+    async function createList() {
+      const name = document.getElementById('listName').value;
+      if (!name) return showToast('Please enter list name');
+      await fetch('/api/lists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boardId: currentBoardId, name }) });
+      closeListModal();
+      loadBoard(currentBoardId);
+      showToast('List created!');
+    }
+
+    // Card details sidebar
+    function openCardDetails(id) {
+      currentCardId = id;
+      const card = cards.find(c => c.id === id);
+      document.getElementById('editCardTitle').value = card.title;
+      document.getElementById('editCardDesc').value = card.description;
+      document.getElementById('editCardDue').value = card.dueDate ? card.dueDate.split('T')[0] : '';
+      renderSidebarLabels();
+      renderSidebarMembers();
+      document.getElementById('cardSidebar').classList.add('active');
+    }
+
+    function closeCardSidebar() { document.getElementById('cardSidebar').classList.remove('active'); }
+
+    function renderSidebarLabels() {
+      const card = cards.find(c => c.id === currentCardId);
+      document.getElementById('sidebarLabels').innerHTML = labels.map(l => `
+        <div class="label-option" onclick="toggleLabel('${l.id}')">
+          <div class="label-color" style="background: ${l.color}"></div>
+          <span class="label-name">${l.name}</span>
+          ${card.labels?.includes(l.id) ? '<span>✓</span>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderSidebarMembers() {
+      const card = cards.find(c => c.id === currentCardId);
+      const members = ['Alice', 'Bob', 'Charlie', 'Diana'];
+      document.getElementById('sidebarMembers').innerHTML = members.map(m => `
+        <div class="member-option" onclick="toggleMember('${m}')">
+          <div class="member-avatar" style="background: ${stringToColor(m)}">${m.charAt(0)}</div>
+          <span class="member-name">${m}</span>
+          ${card.members?.includes(m) ? '<span>✓</span>' : ''}
+        </div>
+      `).join('');
+    }
+
+    async function saveCardDetails() {
+      const card = cards.find(c => c.id === currentCardId);
+      await fetch(`/api/cards/${currentCardId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: document.getElementById('editCardTitle').value, description: document.getElementById('editCardDesc').value, dueDate: document.getElementById('editCardDue').value }) });
+      closeCardSidebar();
+      loadBoard(currentBoardId);
+      showToast('Card updated!');
+    }
+
+    async function deleteCard() {
+      if (!confirm('Delete this card?')) return;
+      await fetch(`/api/cards/${currentCardId}`, { method: 'DELETE' });
+      closeCardSidebar();
+      loadBoard(currentBoardId);
+      showToast('Card deleted!');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 3000);
+    }
+
+    // Initialize
+    loadBoards();
+  </script>
+</body>
+</html>
